@@ -1,0 +1,443 @@
+{% extends "base.html" %}
+
+{% block title %}Tasks - Task Manager{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+        <div>
+            <h2 class="text-3xl font-bold text-white mb-2" data-i18n="tasks">Tasks</h2>
+            <p class="text-white/70">Manage your daily tasks efficiently</p>
+        </div>
+        <button id="addTaskBtn" class="btn-primary mt-4 md:mt-0 px-6 py-3 rounded-xl text-white font-medium flex items-center space-x-2">
+            <i class="fas fa-plus"></i>
+            <span data-i18n="addTask">Add Task</span>
+        </button>
+    </div>
+    
+    <!-- Filters -->
+    <div class="glass-effect rounded-2xl p-4 mb-6">
+        <div class="flex flex-wrap gap-4">
+            <div class="flex-1 min-w-[200px]">
+                <div class="relative">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" id="searchInput" placeholder="Search tasks..." 
+                        class="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                </div>
+            </div>
+            <select id="statusFilter" class="px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none">
+                <option value="" data-i18n="all">All Status</option>
+                <option value="pending" data-i18n="pending">Pending</option>
+                <option value="in_progress" data-i18n="in_progress">In Progress</option>
+                <option value="completed" data-i18n="completed">Completed</option>
+            </select>
+            <select id="priorityFilter" class="px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none">
+                <option value="" data-i18n="all">All Priority</option>
+                <option value="high" data-i18n="high">High</option>
+                <option value="medium" data-i18n="medium">Medium</option>
+                <option value="low" data-i18n="low">Low</option>
+            </select>
+            <select id="categoryFilter" class="px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none">
+                <option value="" data-i18n="all">All Categories</option>
+            </select>
+        </div>
+    </div>
+    
+    <!-- Task List -->
+    <div id="taskList" class="space-y-4">
+        <!-- Tasks will be loaded here -->
+    </div>
+    
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden glass-effect rounded-2xl p-12 text-center">
+        <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+            <i class="fas fa-clipboard-list text-3xl text-gray-400"></i>
+        </div>
+        <h3 class="text-xl font-semibold text-gray-700 mb-2" data-i18n="noData">No tasks found</h3>
+        <p class="text-gray-500">Create your first task to get started</p>
+    </div>
+</div>
+
+<!-- Task Modal -->
+<div id="taskModal" class="modal hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+    <div class="glass-effect rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="taskModalTitle" class="text-xl font-bold text-gray-800" data-i18n="addTask">Add Task</h3>
+                <button id="closeTaskModal" class="p-2 rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-times text-gray-500"></i>
+                </button>
+            </div>
+            
+            <form id="taskForm" class="space-y-4">
+                <input type="hidden" id="taskId">
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="taskTitle">Task Title</label>
+                    <input type="text" id="taskTitle" required
+                        class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="description">Description</label>
+                    <textarea id="taskDescription" rows="3"
+                        class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all resize-none"></textarea>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="startDate">Start Date</label>
+                        <input type="datetime-local" id="taskStartDate" required
+                            class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="endDate">End Date</label>
+                        <input type="datetime-local" id="taskEndDate" required
+                            class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="priority">Priority</label>
+                        <select id="taskPriority" required
+                            class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                            <option value="low" data-i18n="low">Low</option>
+                            <option value="medium" data-i18n="medium">Medium</option>
+                            <option value="high" data-i18n="high">High</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="status">Status</label>
+                        <select id="taskStatus" required
+                            class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                            <option value="pending" data-i18n="pending">Pending</option>
+                            <option value="in_progress" data-i18n="in_progress">In Progress</option>
+                            <option value="completed" data-i18n="completed">Completed</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="category">Category</label>
+                    <select id="taskCategory"
+                        class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                        <option value="">-- Select Category --</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" data-i18n="tags">Tags</label>
+                    <div id="taskTags" class="flex flex-wrap gap-2">
+                        <!-- Tags will be loaded here -->
+                    </div>
+                </div>
+                
+                <div class="flex space-x-3 pt-4">
+                    <button type="button" id="cancelTaskBtn"
+                        class="flex-1 px-4 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 transition-all" data-i18n="cancel">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="flex-1 btn-primary px-4 py-2 rounded-xl text-white font-medium transition-all" data-i18n="save">
+                        Save
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let tasks = [];
+let categories = [];
+let tags = [];
+let editingTaskId = null;
+let selectedTags = new Set();
+
+// Load tasks
+async function loadTasks() {
+    try {
+        const status = document.getElementById('statusFilter').value;
+        const priority = document.getElementById('priorityFilter').value;
+        const category = document.getElementById('categoryFilter').value;
+        
+        let url = '/api/tasks';
+        const params = new URLSearchParams();
+        if (status) params.append('status', status);
+        if (priority) params.append('priority', priority);
+        if (category) params.append('category_id', category);
+        if (params.toString()) url += '?' + params.toString();
+        
+        tasks = await api(url);
+        renderTasks();
+    } catch (error) {
+        console.error('Failed to load tasks:', error);
+    }
+}
+
+// Load categories
+async function loadCategories() {
+    try {
+        categories = await api('/api/categories');
+        
+        // Populate category filter
+        const filterSelect = document.getElementById('categoryFilter');
+        filterSelect.innerHTML = `<option value="" data-i18n="all">All Categories</option>`;
+        categories.forEach(cat => {
+            const option = document.createElement('option');
+            option.value = cat.id;
+            option.textContent = currentLang === 'zh' ? cat.name : cat.name_en;
+            filterSelect.appendChild(option);
+        });
+        
+        // Populate task form category select
+        const taskCategory = document.getElementById('taskCategory');
+        taskCategory.innerHTML = `<option value="">-- ${t('all')} --</option>`;
+        categories.forEach(cat => {
+            const option = document.createElement('option');
+            option.value = cat.id;
+            option.textContent = currentLang === 'zh' ? cat.name : cat.name_en;
+            taskCategory.appendChild(option);
+        });
+    } catch (error) {
+        console.error('Failed to load categories:', error);
+    }
+}
+
+// Load tags
+async function loadTags() {
+    try {
+        tags = await api('/api/tags');
+        renderTagSelection();
+    } catch (error) {
+        console.error('Failed to load tags:', error);
+    }
+}
+
+// Render tag selection
+function renderTagSelection() {
+    const container = document.getElementById('taskTags');
+    container.innerHTML = '';
+    
+    tags.forEach(tag => {
+        const tagEl = document.createElement('button');
+        tagEl.type = 'button';
+        tagEl.className = `px-3 py-1 rounded-full text-sm font-medium transition-all ${
+            selectedTags.has(tag.id) 
+                ? 'ring-2 ring-offset-1' 
+                : 'hover:opacity-80'
+        }`;
+        tagEl.style.backgroundColor = tag.color + '20';
+        tagEl.style.color = tag.color;
+        if (selectedTags.has(tag.id)) {
+            tagEl.style.ringColor = tag.color;
+        }
+        tagEl.textContent = currentLang === 'zh' ? tag.name : tag.name_en;
+        tagEl.onclick = () => toggleTag(tag.id);
+        container.appendChild(tagEl);
+    });
+}
+
+// Toggle tag selection
+function toggleTag(tagId) {
+    if (selectedTags.has(tagId)) {
+        selectedTags.delete(tagId);
+    } else {
+        selectedTags.add(tagId);
+    }
+    renderTagSelection();
+}
+
+// Render tasks
+function renderTasks() {
+    const container = document.getElementById('taskList');
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    
+    const filteredTasks = tasks.filter(task => 
+        task.title.toLowerCase().includes(searchTerm) ||
+        (task.description && task.description.toLowerCase().includes(searchTerm))
+    );
+    
+    if (filteredTasks.length === 0) {
+        container.innerHTML = '';
+        document.getElementById('emptyState').classList.remove('hidden');
+        return;
+    }
+    
+    document.getElementById('emptyState').classList.add('hidden');
+    
+    container.innerHTML = filteredTasks.map(task => `
+        <div class="glass-effect rounded-2xl p-6 card-hover">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex-1">
+                    <div class="flex items-center gap-3 mb-2">
+                        <h3 class="text-lg font-semibold text-gray-800">${task.title}</h3>
+                        <span class="px-2 py-1 rounded-full text-xs font-medium priority-${task.priority}">
+                            ${t(task.priority)}
+                        </span>
+                        <span class="px-2 py-1 rounded-full text-xs font-medium status-${task.status}">
+                            ${t(task.status)}
+                        </span>
+                    </div>
+                    <p class="text-gray-600 text-sm mb-3">${task.description || ''}</p>
+                    <div class="flex flex-wrap items-center gap-3 text-sm text-gray-500">
+                        <span class="flex items-center gap-1">
+                            <i class="far fa-clock"></i>
+                            ${formatDateTime(task.start_date)} - ${formatDateTime(task.end_date)}
+                        </span>
+                        ${task.category ? `
+                            <span class="flex items-center gap-1">
+                                <i class="fas fa-folder" style="color: ${task.category.color}"></i>
+                                ${currentLang === 'zh' ? task.category.name : task.category.name_en}
+                            </span>
+                        ` : ''}
+                        ${task.tags.map(tag => `
+                            <span class="px-2 py-0.5 rounded-full text-xs" style="background-color: ${tag.color}20; color: ${tag.color}">
+                                ${currentLang === 'zh' ? tag.name : tag.name_en}
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="editTask(${task.id})" class="p-2 rounded-lg hover:bg-gray-100 text-gray-600 transition-all">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button onclick="deleteTask(${task.id})" class="p-2 rounded-lg hover:bg-red-50 text-red-500 transition-all">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Format date time
+function formatDateTime(dateStr) {
+    const date = new Date(dateStr);
+    return date.toLocaleString(currentLang === 'zh' ? 'zh-CN' : 'en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+// Open add task modal
+function openAddTaskModal() {
+    editingTaskId = null;
+    selectedTags.clear();
+    document.getElementById('taskForm').reset();
+    document.getElementById('taskModalTitle').textContent = t('addTask');
+    
+    // Set default dates
+    const now = new Date();
+    const later = new Date(now.getTime() + 60 * 60 * 1000);
+    document.getElementById('taskStartDate').value = now.toISOString().slice(0, 16);
+    document.getElementById('taskEndDate').value = later.toISOString().slice(0, 16);
+    
+    renderTagSelection();
+    document.getElementById('taskModal').classList.remove('hidden');
+}
+
+// Edit task
+async function editTask(taskId) {
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+    
+    editingTaskId = taskId;
+    selectedTags = new Set(task.tags.map(t => t.id));
+    
+    document.getElementById('taskTitle').value = task.title;
+    document.getElementById('taskDescription').value = task.description || '';
+    document.getElementById('taskStartDate').value = task.start_date.slice(0, 16);
+    document.getElementById('taskEndDate').value = task.end_date.slice(0, 16);
+    document.getElementById('taskPriority').value = task.priority;
+    document.getElementById('taskStatus').value = task.status;
+    document.getElementById('taskCategory').value = task.category_id || '';
+    
+    document.getElementById('taskModalTitle').textContent = t('editTask');
+    renderTagSelection();
+    document.getElementById('taskModal').classList.remove('hidden');
+}
+
+// Delete task
+async function deleteTask(taskId) {
+    if (!confirm(t('confirmDelete'))) return;
+    
+    try {
+        await api(`/api/tasks/${taskId}`, { method: 'DELETE' });
+        showToast(t('success'));
+        loadTasks();
+    } catch (error) {
+        console.error('Failed to delete task:', error);
+    }
+}
+
+// Save task
+async function saveTask(e) {
+    e.preventDefault();
+    
+    const taskData = {
+        title: document.getElementById('taskTitle').value,
+        description: document.getElementById('taskDescription').value,
+        start_date: document.getElementById('taskStartDate').value,
+        end_date: document.getElementById('taskEndDate').value,
+        priority: document.getElementById('taskPriority').value,
+        status: document.getElementById('taskStatus').value,
+        category_id: document.getElementById('taskCategory').value || null,
+        tag_ids: Array.from(selectedTags)
+    };
+    
+    try {
+        if (editingTaskId) {
+            await api(`/api/tasks/${editingTaskId}`, {
+                method: 'PUT',
+                body: JSON.stringify(taskData)
+            });
+        } else {
+            await api('/api/tasks', {
+                method: 'POST',
+                body: JSON.stringify(taskData)
+            });
+        }
+        
+        showToast(t('success'));
+        closeTaskModal();
+        loadTasks();
+    } catch (error) {
+        console.error('Failed to save task:', error);
+    }
+}
+
+// Close task modal
+function closeTaskModal() {
+    document.getElementById('taskModal').classList.add('hidden');
+}
+
+// Event listeners
+document.getElementById('addTaskBtn').addEventListener('click', openAddTaskModal);
+document.getElementById('closeTaskModal').addEventListener('click', closeTaskModal);
+document.getElementById('cancelTaskBtn').addEventListener('click', closeTaskModal);
+document.getElementById('taskForm').addEventListener('submit', saveTask);
+document.getElementById('taskModal').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeTaskModal();
+});
+
+// Filter listeners
+document.getElementById('searchInput').addEventListener('input', renderTasks);
+document.getElementById('statusFilter').addEventListener('change', loadTasks);
+document.getElementById('priorityFilter').addEventListener('change', loadTasks);
+document.getElementById('categoryFilter').addEventListener('change', loadTasks);
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    loadCategories();
+    loadTags();
+    loadTasks();
+});
+</script>
+{% endblock %}

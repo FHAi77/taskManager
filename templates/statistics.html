@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}Statistics - Task Manager{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+        <div>
+            <h2 class="text-3xl font-bold text-white mb-2" data-i18n="statistics">Statistics</h2>
+            <p class="text-white/70">View your task analytics</p>
+        </div>
+    </div>
+    
+    <!-- Overview Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="glass-effect rounded-2xl p-6 card-hover">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 mb-1" data-i18n="totalTasks">Total Tasks</p>
+                    <h3 id="totalTasks" class="text-3xl font-bold text-gray-800">0</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                    <i class="fas fa-tasks text-blue-500 text-xl"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="glass-effect rounded-2xl p-6 card-hover">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 mb-1" data-i18n="completedTasks">Completed</p>
+                    <h3 id="completedTasks" class="text-3xl font-bold text-green-600">0</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
+                    <i class="fas fa-check-circle text-green-500 text-xl"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="glass-effect rounded-2xl p-6 card-hover">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 mb-1" data-i18n="pendingTasks">Pending</p>
+                    <h3 id="pendingTasks" class="text-3xl font-bold text-orange-600">0</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center">
+                    <i class="fas fa-clock text-orange-500 text-xl"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="glass-effect rounded-2xl p-6 card-hover">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 mb-1" data-i18n="completionRate">Completion Rate</p>
+                    <h3 id="completionRate" class="text-3xl font-bold text-purple-600">0%</h3>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
+                    <i class="fas fa-chart-line text-purple-500 text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts Row 1 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <!-- Priority Distribution -->
+        <div class="glass-effect rounded-2xl p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">
+                <i class="fas fa-layer-group text-purple-500 mr-2"></i>
+                <span data-i18n="priorityDistribution">Priority Distribution</span>
+            </h3>
+            <div class="h-64">
+                <canvas id="priorityChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Category Distribution -->
+        <div class="glass-effect rounded-2xl p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">
+                <i class="fas fa-folder text-pink-500 mr-2"></i>
+                <span data-i18n="categoryDistribution">Category Distribution</span>
+            </h3>
+            <div class="h-64">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts Row 2 -->
+    <div class="glass-effect rounded-2xl p-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">
+            <i class="fas fa-chart-bar text-blue-500 mr-2"></i>
+            <span data-i18n="monthlyTrend">Monthly Trend</span>
+        </h3>
+        <div class="h-72">
+            <canvas id="monthlyChart"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let priorityChart, categoryChart, monthlyChart;
+
+// Load statistics
+async function loadStatistics() {
+    try {
+        const stats = await api('/api/statistics');
+        updateOverview(stats.overview);
+        renderPriorityChart(stats.by_priority);
+        renderCategoryChart(stats.by_category);
+        renderMonthlyChart(stats.monthly);
+    } catch (error) {
+        console.error('Failed to load statistics:', error);
+    }
+}
+
+// Update overview cards
+function updateOverview(overview) {
+    document.getElementById('totalTasks').textContent = overview.total;
+    document.getElementById('completedTasks').textContent = overview.completed;
+    document.getElementById('pendingTasks').textContent = overview.pending;
+    document.getElementById('completionRate').textContent = overview.completion_rate + '%';
+}
+
+// Render priority chart
+function renderPriorityChart(priorityStats) {
+    const ctx = document.getElementById('priorityChart').getContext('2d');
+    
+    if (priorityChart) {
+        priorityChart.destroy();
+    }
+    
+    const data = {
+        labels: [t('high'), t('medium'), t('low')],
+        datasets: [{
+            data: [
+                priorityStats.high?.total || 0,
+                priorityStats.medium?.total || 0,
+                priorityStats.low?.total || 0
+            ],
+            backgroundColor: ['#EF4444', '#F59E0B', '#10B981'],
+            borderWidth: 0
+        }]
+    };
+    
+    priorityChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: data,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        font: { size: 12 }
+                    }
+                }
+            },
+            cutout: '60%'
+        }
+    });
+}
+
+// Render category chart
+function renderCategoryChart(categoryStats) {
+    const ctx = document.getElementById('categoryChart').getContext('2d');
+    
+    if (categoryChart) {
+        categoryChart.destroy();
+    }
+    
+    const labels = categoryStats.map(c => currentLang === 'zh' ? c.name : c.name_en);
+    const data = categoryStats.map(c => c.total);
+    const colors = categoryStats.map(c => c.color);
+    
+    categoryChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: t('totalTasks'),
+                data: data,
+                backgroundColor: colors,
+                borderRadius: 8,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+}
+
+// Render monthly chart
+function renderMonthlyChart(monthlyStats) {
+    const ctx = document.getElementById('monthlyChart').getContext('2d');
+    
+    if (monthlyChart) {
+        monthlyChart.destroy();
+    }
+    
+    const labels = monthlyStats.map(m => {
+        const [year, month] = m.month.split('-');
+        return `${year}/${month}`;
+    });
+    
+    monthlyChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: t('totalTasks'),
+                    data: monthlyStats.map(m => m.total),
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#667eea'
+                },
+                {
+                    label: t('completedTasks'),
+                    data: monthlyStats.map(m => m.completed),
+                    borderColor: '#10B981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#10B981'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { padding: 15 }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            },
+            interaction: {
+                intersect: false,
+                mode: 'index'
+            }
+        }
+    });
+}
+
+// Re-render charts when language changes
+const originalToggleLanguage = toggleLanguage;
+toggleLanguage = function() {
+    originalToggleLanguage();
+    setTimeout(() => {
+        loadStatistics();
+    }, 100);
+};
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    loadStatistics();
+});
+</script>
+{% endblock %}
