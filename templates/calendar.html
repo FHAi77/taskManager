@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}日历视图{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800" data-i18n="nav.calendar">日历视图</h1>
+            <p class="text-gray-500 mt-1" id="calendarInfo"></p>
+        </div>
+        <button onclick="openModal()" class="inline-flex items-center px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-600 transition-colors">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            <span data-i18n="btn.add">添加</span>
+        </button>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6">
+        <div id="calendar"></div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">图例</h3>
+        <div class="flex flex-wrap gap-4">
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded bg-red-500"></span>
+                <span class="text-sm text-gray-600" data-i18n="priority.high">高优先级</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded bg-yellow-500"></span>
+                <span class="text-sm text-gray-600" data-i18n="priority.medium">中优先级</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded bg-green-500"></span>
+                <span class="text-sm text-gray-600" data-i18n="priority.low">低优先级</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let calendar = null;
+    let allTasks = [];
+
+    async function refreshCalendar() {
+        const response = await fetch('/api/tasks');
+        allTasks = await response.json();
+        
+        const events = allTasks.map(task => {
+            let color = '#3B82F6';
+            if (task.priority === 'high') color = '#EF4444';
+            else if (task.priority === 'medium') color = '#F59E0B';
+            else if (task.priority === 'low') color = '#10B981';
+            
+            if (task.status === 'completed') {
+                color = '#9CA3AF';
+            }
+            
+            return {
+                id: task.id,
+                title: task.title,
+                start: task.start,
+                end: task.end,
+                backgroundColor: color,
+                borderColor: color,
+                extendedProps: {
+                    description: task.description,
+                    priority: task.priority,
+                    status: task.status,
+                    category_id: task.category_id,
+                    category_name: task.category_name,
+                    tags: task.tags
+                }
+            };
+        });
+        
+        if (calendar) {
+            calendar.removeAllEvents();
+            calendar.addEventSource(events);
+        }
+    }
+
+    function initCalendar() {
+        const calendarEl = document.getElementById('calendar');
+        
+        calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            locale: currentLang === 'zh' ? 'zh-cn' : 'en',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,timeGridDay'
+            },
+            buttonText: {
+                today: currentLang === 'zh' ? '今天' : 'Today',
+                month: currentLang === 'zh' ? '月' : 'Month',
+                week: currentLang === 'zh' ? '周' : 'Week',
+                day: currentLang === 'zh' ? '日' : 'Day'
+            },
+            events: [],
+            editable: true,
+            droppable: true,
+            eventClick: function(info) {
+                const task = allTasks.find(t => t.id === parseInt(info.event.id));
+                if (task) {
+                    openModal(task);
+                }
+            },
+            eventDrop: async function(info) {
+                const taskId = info.event.id;
+                const newStart = info.event.start.toISOString();
+                const newEnd = info.event.end ? info.event.end.toISOString() : null;
+                
+                try {
+                    await fetch(`/api/tasks/${taskId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            start_time: newStart,
+                            end_time: newEnd
+                        })
+                    });
+                    refreshCalendar();
+                } catch (error) {
+                    console.error('Error updating task:', error);
+                    info.revert();
+                }
+            },
+            eventResize: async function(info) {
+                const taskId = info.event.id;
+                const newEnd = info.event.end ? info.event.end.toISOString() : null;
+                
+                try {
+                    await fetch(`/api/tasks/${taskId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            end_time: newEnd
+                        })
+                    });
+                    refreshCalendar();
+                } catch (error) {
+                    console.error('Error updating task:', error);
+                    info.revert();
+                }
+            },
+            dateClick: function(info) {
+                const date = new Date(info.dateStr);
+                openModal({
+                    start: date.toISOString(),
+                    end: null
+                });
+            },
+            height: 'auto',
+            eventTimeFormat: {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            }
+        });
+        
+        calendar.render();
+        refreshCalendar();
+    }
+
+    document.addEventListener('DOMContentLoaded', initCalendar);
+</script>
+{% endblock %}
