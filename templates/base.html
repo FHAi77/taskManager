@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}任务管理{% endblock %} - TaskFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/locales-all.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .fc {
+            font-family: inherit;
+        }
+        .fc-event {
+            cursor: pointer;
+            border-radius: 4px;
+            padding: 2px 4px;
+        }
+        .fc-toolbar-title {
+            font-size: 1.25rem !important;
+            font-weight: 600;
+        }
+        .fc-button-primary {
+            background-color: #3B82F6 !important;
+            border-color: #3B82F6 !important;
+        }
+        .fc-button-primary:hover {
+            background-color: #2563EB !important;
+            border-color: #2563EB !important;
+        }
+        .fc-button-active {
+            background-color: #1D4ED8 !important;
+            border-color: #1D4ED8 !important;
+        }
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .priority-high { border-left: 4px solid #EF4444; }
+        .priority-medium { border-left: 4px solid #F59E0B; }
+        .priority-low { border-left: 4px solid #10B981; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center space-x-2">
+                        <svg class="w-8 h-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                        </svg>
+                        <span class="text-xl font-bold text-gray-800">TaskFlow</span>
+                    </a>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-1">
+                    <a href="/" class="nav-link px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors" data-i18n="nav.tasks">任务列表</a>
+                    <a href="/calendar" class="nav-link px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors" data-i18n="nav.calendar">日历视图</a>
+                    <a href="/categories" class="nav-link px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors" data-i18n="nav.categories">分类标签</a>
+                    <a href="/statistics" class="nav-link px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors" data-i18n="nav.statistics">数据统计</a>
+                </div>
+                
+                <div class="flex items-center space-x-3">
+                    <button id="langToggle" class="px-3 py-1.5 text-sm rounded-lg border border-gray-300 hover:bg-gray-100 transition-colors">
+                        EN
+                    </button>
+                    <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg hover:bg-gray-100">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="mobileMenu" class="hidden md:hidden border-t border-gray-200 bg-white">
+            <div class="px-4 py-3 space-y-2">
+                <a href="/" class="block px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100" data-i18n="nav.tasks">任务列表</a>
+                <a href="/calendar" class="block px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100" data-i18n="nav.calendar">日历视图</a>
+                <a href="/categories" class="block px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100" data-i18n="nav.categories">分类标签</a>
+                <a href="/statistics" class="block px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100" data-i18n="nav.statistics">数据统计</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <div id="taskModal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0" onclick="closeModal()"></div>
+        <div class="relative flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-lg w-full slide-in relative z-10">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 id="modalTitle" class="text-xl font-semibold text-gray-800" data-i18n="modal.newTask">新建任务</h3>
+                        <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <form id="taskForm" class="space-y-4">
+                        <input type="hidden" id="taskId">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="form.title">任务标题</label>
+                            <input type="text" id="taskTitle" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="form.description">任务描述</label>
+                            <textarea id="taskDescription" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"></textarea>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="form.startTime">开始时间</label>
+                                <input type="datetime-local" id="taskStartTime" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="form.endTime">结束时间</label>
+                                <input type="datetime-local" id="taskEndTime" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="form.priority">优先级</label>
+                                <select id="taskPriority" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    <option value="high" data-i18n="priority.high">高</option>
+                                    <option value="medium" data-i18n="priority.medium">中</option>
+                                    <option value="low" data-i18n="priority.low">低</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="form.category">分类</label>
+                                <select id="taskCategory" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="form.tags">标签</label>
+                            <div id="tagContainer" class="flex flex-wrap gap-2">
+                            </div>
+                        </div>
+                        <div class="flex justify-end space-x-3 pt-4">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50" data-i18n="btn.cancel">取消</button>
+                            <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-600" data-i18n="btn.save">保存</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const i18n = {
+            zh: {
+                nav: { tasks: '任务列表', calendar: '日历视图', categories: '分类标签', statistics: '数据统计' },
+                modal: { newTask: '新建任务', editTask: '编辑任务' },
+                form: { title: '任务标题', description: '任务描述', startTime: '开始时间', endTime: '结束时间', priority: '优先级', category: '分类', tags: '标签' },
+                priority: { high: '高', medium: '中', low: '低' },
+                status: { pending: '待完成', completed: '已完成' },
+                btn: { cancel: '取消', save: '保存', delete: '删除', edit: '编辑', add: '添加' },
+                task: { noTasks: '暂无任务', confirmDelete: '确定要删除这个任务吗？' },
+                calendar: { month: '月', week: '周', day: '日' },
+                stats: { total: '总任务', completed: '已完成', pending: '待完成', completionRate: '完成率' },
+                category: { name: '分类名称', nameEn: '英文名称', color: '颜色', addCategory: '添加分类', editCategory: '编辑分类' },
+                tag: { name: '标签名称', nameEn: '英文名称', color: '颜色', addTag: '添加标签', editTag: '编辑标签' }
+            },
+            en: {
+                nav: { tasks: 'Tasks', calendar: 'Calendar', categories: 'Categories', statistics: 'Statistics' },
+                modal: { newTask: 'New Task', editTask: 'Edit Task' },
+                form: { title: 'Title', description: 'Description', startTime: 'Start Time', endTime: 'End Time', priority: 'Priority', category: 'Category', tags: 'Tags' },
+                priority: { high: 'High', medium: 'Medium', low: 'Low' },
+                status: { pending: 'Pending', completed: 'Completed' },
+                btn: { cancel: 'Cancel', save: 'Save', delete: 'Delete', edit: 'Edit', add: 'Add' },
+                task: { noTasks: 'No tasks', confirmDelete: 'Are you sure you want to delete this task?' },
+                calendar: { month: 'Month', week: 'Week', day: 'Day' },
+                stats: { total: 'Total Tasks', completed: 'Completed', pending: 'Pending', completionRate: 'Completion Rate' },
+                category: { name: 'Category Name', nameEn: 'English Name', color: 'Color', addCategory: 'Add Category', editCategory: 'Edit Category' },
+                tag: { name: 'Tag Name', nameEn: 'English Name', color: 'Color', addTag: 'Add Tag', editTag: 'Edit Tag' }
+            }
+        };
+
+        let currentLang = localStorage.getItem('lang') || 'zh';
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('lang', lang);
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                const keys = key.split('.');
+                let value = i18n[lang];
+                keys.forEach(k => value = value?.[k]);
+                if (value) el.textContent = value;
+            });
+            document.getElementById('langToggle').textContent = lang === 'zh' ? 'EN' : '中文';
+            if (typeof calendar !== 'undefined' && calendar) {
+                calendar.setOption('locale', lang === 'zh' ? 'zh-cn' : 'en');
+            }
+        }
+
+        function t(key) {
+            const keys = key.split('.');
+            let value = i18n[currentLang];
+            keys.forEach(k => value = value?.[k]);
+            return value || key;
+        }
+
+        document.getElementById('langToggle').addEventListener('click', () => {
+            setLanguage(currentLang === 'zh' ? 'en' : 'zh');
+        });
+
+        document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+            document.getElementById('mobileMenu').classList.toggle('hidden');
+        });
+
+        function openModal(task = null) {
+            const modal = document.getElementById('taskModal');
+            const form = document.getElementById('taskForm');
+            const title = document.getElementById('modalTitle');
+            
+            form.reset();
+            document.getElementById('taskId').value = '';
+            document.getElementById('tagContainer').innerHTML = '';
+            
+            if (task) {
+                title.setAttribute('data-i18n', 'modal.editTask');
+                document.getElementById('taskId').value = task.id;
+                document.getElementById('taskTitle').value = task.title;
+                document.getElementById('taskDescription').value = task.description || '';
+                document.getElementById('taskStartTime').value = task.start ? task.start.slice(0, 16) : '';
+                document.getElementById('taskEndTime').value = task.end ? task.end.slice(0, 16) : '';
+                document.getElementById('taskPriority').value = task.priority;
+                document.getElementById('taskCategory').value = task.category_id || '';
+            } else {
+                title.setAttribute('data-i18n', 'modal.newTask');
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                document.getElementById('taskStartTime').value = now.toISOString().slice(0, 16);
+            }
+            
+            setLanguage(currentLang);
+            modal.classList.remove('hidden');
+            loadCategories();
+            loadTags(task?.tags || []);
+        }
+
+        function closeModal() {
+            document.getElementById('taskModal').classList.add('hidden');
+        }
+
+        async function loadCategories() {
+            const response = await fetch('/api/categories');
+            const categories = await response.json();
+            const select = document.getElementById('taskCategory');
+            select.innerHTML = '<option value="">--</option>';
+            categories.forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat.id;
+                option.textContent = currentLang === 'zh' ? cat.name : cat.name_en;
+                select.appendChild(option);
+            });
+        }
+
+        async function loadTags(selectedTags = []) {
+            const response = await fetch('/api/tags');
+            const tags = await response.json();
+            const container = document.getElementById('tagContainer');
+            container.innerHTML = '';
+            
+            tags.forEach(tag => {
+                const label = document.createElement('label');
+                label.className = 'inline-flex items-center px-3 py-1 rounded-full text-sm cursor-pointer border-2 transition-colors';
+                label.style.borderColor = tag.color;
+                
+                const isSelected = selectedTags.some(t => t.id === tag.id);
+                if (isSelected) {
+                    label.style.backgroundColor = tag.color;
+                    label.style.color = 'white';
+                }
+                
+                label.innerHTML = `
+                    <input type="checkbox" name="tags" value="${tag.id}" class="hidden" ${isSelected ? 'checked' : ''}>
+                    <span>${currentLang === 'zh' ? tag.name : tag.name_en}</span>
+                `;
+                
+                label.addEventListener('click', () => {
+                    const checkbox = label.querySelector('input');
+                    if (checkbox.checked) {
+                        label.style.backgroundColor = tag.color;
+                        label.style.color = 'white';
+                    } else {
+                        label.style.backgroundColor = 'transparent';
+                        label.style.color = 'inherit';
+                    }
+                });
+                
+                container.appendChild(label);
+            });
+        }
+
+        document.getElementById('taskForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const taskId = document.getElementById('taskId').value;
+            const tagCheckboxes = document.querySelectorAll('input[name="tags"]:checked');
+            const tagIds = Array.from(tagCheckboxes).map(cb => parseInt(cb.value));
+            
+            const taskData = {
+                title: document.getElementById('taskTitle').value,
+                description: document.getElementById('taskDescription').value,
+                start_time: document.getElementById('taskStartTime').value,
+                end_time: document.getElementById('taskEndTime').value || null,
+                priority: document.getElementById('taskPriority').value,
+                category_id: document.getElementById('taskCategory').value ? parseInt(document.getElementById('taskCategory').value) : null,
+                tag_ids: tagIds
+            };
+            
+            try {
+                let response;
+                if (taskId) {
+                    response = await fetch(`/api/tasks/${taskId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(taskData)
+                    });
+                } else {
+                    response = await fetch('/api/tasks', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(taskData)
+                    });
+                }
+                
+                if (response.ok) {
+                    closeModal();
+                    if (typeof refreshTasks === 'function') refreshTasks();
+                    if (typeof refreshCalendar === 'function') refreshCalendar();
+                }
+            } catch (error) {
+                console.error('Error saving task:', error);
+            }
+        });
+
+        async function deleteTask(taskId) {
+            if (!confirm(t('task.confirmDelete'))) return;
+            
+            try {
+                const response = await fetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
+                if (response.ok) {
+                    if (typeof refreshTasks === 'function') refreshTasks();
+                    if (typeof refreshCalendar === 'function') refreshCalendar();
+                }
+            } catch (error) {
+                console.error('Error deleting task:', error);
+            }
+        }
+
+        async function toggleTaskStatus(taskId) {
+            try {
+                const response = await fetch(`/api/tasks/${taskId}`);
+                const task = await response.json();
+                
+                const newStatus = task.status === 'completed' ? 'pending' : 'completed';
+                
+                await fetch(`/api/tasks/${taskId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                
+                if (typeof refreshTasks === 'function') refreshTasks();
+                if (typeof refreshCalendar === 'function') refreshCalendar();
+            } catch (error) {
+                console.error('Error toggling task status:', error);
+            }
+        }
+
+        setLanguage(currentLang);
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
