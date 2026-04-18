@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+
+{% block title %}Calendar - Task Manager{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+        <div>
+            <h2 class="text-3xl font-bold text-white mb-2" data-i18n="calendar">Calendar</h2>
+            <p class="text-white/70">View and manage tasks in calendar</p>
+        </div>
+        <div class="flex gap-3 mt-4 md:mt-0">
+            <button id="addTaskBtn" class="btn-primary px-6 py-3 rounded-xl text-white font-medium flex items-center space-x-2">
+                <i class="fas fa-plus"></i>
+                <span data-i18n="addTask">Add Task</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Calendar Container -->
+    <div class="glass-effect rounded-2xl p-6">
+        <div id="calendar"></div>
+    </div>
+</div>
+
+<!-- Task Modal -->
+<div id="taskModal" class="modal hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+    <div class="glass-effect rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="taskModalTitle" class="text-xl font-bold text-gray-800" data-i18n="addTask">Add Task</h3>
+                <button id="closeTaskModal" class="p-2 rounded-lg hover:bg-gray-100">
+                    <i class="fas fa-times text-gray-500"></i>
+                </button>
+            </div>
+            
+            <form id="taskForm" class="space-y-4">
+                <input type="hidden" id="taskId">
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="taskTitle">Task Title</label>
+                    <input type="text" id="taskTitle" required
+                        class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="description">Description</label>
+                    <textarea id="taskDescription" rows="3"
+                        class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all resize-none"></textarea>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="startDate">Start Date</label>
+                        <input type="datetime-local" id="taskStartDate" required
+                            class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="endDate">End Date</label>
+                        <input type="datetime-local" id="taskEndDate" required
+                            class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="priority">Priority</label>
+                        <select id="taskPriority" required
+                            class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                            <option value="low" data-i18n="low">Low</option>
+                            <option value="medium" data-i18n="medium">Medium</option>
+                            <option value="high" data-i18n="high">High</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="status">Status</label>
+                        <select id="taskStatus" required
+                            class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                            <option value="pending" data-i18n="pending">Pending</option>
+                            <option value="in_progress" data-i18n="in_progress">In Progress</option>
+                            <option value="completed" data-i18n="completed">Completed</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="category">Category</label>
+                    <select id="taskCategory"
+                        class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all">
+                        <option value="">-- Select Category --</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" data-i18n="tags">Tags</label>
+                    <div id="taskTags" class="flex flex-wrap gap-2">
+                        <!-- Tags will be loaded here -->
+                    </div>
+                </div>
+                
+                <div class="flex space-x-3 pt-4">
+                    <button type="button" id="deleteTaskBtn"
+                        class="hidden px-4 py-2 rounded-xl border border-red-200 text-red-500 hover:bg-red-50 transition-all" data-i18n="delete">
+                        Delete
+                    </button>
+                    <button type="button" id="cancelTaskBtn"
+                        class="flex-1 px-4 py-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 transition-all" data-i18n="cancel">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="flex-1 btn-primary px-4 py-2 rounded-xl text-white font-medium transition-all" data-i18n="save">
+                        Save
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let calendar;
+let categories = [];
+let tags = [];
+let editingTaskId = null;
+let selectedTags = new Set();
+
+// Priority colors
+const priorityColors = {
+    high: '#EF4444',
+    medium: '#F59E0B',
+    low: '#10B981'
+};
+
+// Initialize calendar
+function initCalendar() {
+    const calendarEl = document.getElementById('calendar');
+    
+    calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+        },
+        buttonText: {
+            today: t('all'),
+            month: t('monthlyView'),
+            week: t('weeklyView'),
+            day: t('dailyView')
+        },
+        editable: true,
+        selectable: true,
+        selectMirror: true,
+        dayMaxEvents: true,
+        events: fetchEvents,
+        eventClick: handleEventClick,
+        select: handleDateSelect,
+        eventDrop: handleEventDrop,
+        eventResize: handleEventResize,
+        eventContent: function(arg) {
+            return {
+                html: `
+                    <div class="fc-event-main-frame">
+                        <div class="fc-event-title-container">
+                            <div class="fc-event-title fc-sticky">${arg.event.title}</div>
+                        </div>
+                    </div>
+                `
+            };
+        }
+    });
+    
+    calendar.render();
+}
+
+// Fetch events
+async function fetchEvents(info, successCallback, failureCallback) {
+    try {
+        const tasks = await api('/api/tasks');
+        const events = tasks.map(task => ({
+            id: task.id,
+            title: task.title,
+            start: task.start_date,
+            end: task.end_date,
+            backgroundColor: getEventColor(task),
+            borderColor: getEventColor(task),
+            textColor: '#ffffff',
+            extendedProps: {
+                description: task.description,
+                priority: task.priority,
+                status: task.status,
+                category: task.category,
+                tags: task.tags
+            }
+        }));
+        successCallback(events);
+    } catch (error) {
+        failureCallback(error);
+    }
+}
+
+// Get event color based on priority and status
+function getEventColor(task) {
+    if (task.status === 'completed') {
+        return '#10B981';
+    }
+    return priorityColors[task.priority] || '#3B82F6';
+}
+
+// Handle event click
+function handleEventClick(info) {
+    const event = info.event;
+    editingTaskId = event.id;
+    
+    // Populate form
+    document.getElementById('taskTitle').value = event.title;
+    document.getElementById('taskDescription').value = event.extendedProps.description || '';
+    document.getElementById('taskStartDate').value = event.start.toISOString().slice(0, 16);
+    document.getElementById('taskEndDate').value = event.end ? event.end.toISOString().slice(0, 16) : event.start.toISOString().slice(0, 16);
+    document.getElementById('taskPriority').value = event.extendedProps.priority;
+    document.getElementById('taskStatus').value = event.extendedProps.status;
+    document.getElementById('taskCategory').value = event.extendedProps.category ? event.extendedProps.category.id : '';
+    
+    // Set tags
+    selectedTags = new Set(event.extendedProps.tags.map(t => t.id));
+    renderTagSelection();
+    
+    document.getElementById('taskModalTitle').textContent = t('editTask');
+    document.getElementById('deleteTaskBtn').classList.remove('hidden');
+    document.getElementById('taskModal').classList.remove('hidden');
+}
+
+// Handle date select
+function handleDateSelect(info) {
+    editingTaskId = null;
+    selectedTags.clear();
+    document.getElementById('taskForm').reset();
+    
+    // Set selected dates
+    document.getElementById('taskStartDate').value = info.start.toISOString().slice(0, 16);
+    document.getElementById('taskEndDate').value = info.end.toISOString().slice(0, 16);
+    
+    renderTagSelection();
+    document.getElementById('taskModalTitle').textContent = t('addTask');
+    document.getElementById('deleteTaskBtn').classList.add('hidden');
+    document.getElementById('taskModal').classList.remove('hidden');
+    
+    calendar.unselect();
+}
+
+// Handle event drop (drag to reschedule)
+async function handleEventDrop(info) {
+    try {
+        await api(`/api/tasks/${info.event.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+                start_date: info.event.start.toISOString(),
+                end_date: info.event.end ? info.event.end.toISOString() : info.event.start.toISOString()
+            })
+        });
+        showToast(t('success'));
+    } catch (error) {
+        info.revert();
+        console.error('Failed to update task:', error);
+    }
+}
+
+// Handle event resize
+async function handleEventResize(info) {
+    try {
+        await api(`/api/tasks/${info.event.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+                start_date: info.event.start.toISOString(),
+                end_date: info.event.end.toISOString()
+            })
+        });
+        showToast(t('success'));
+    } catch (error) {
+        info.revert();
+        console.error('Failed to update task:', error);
+    }
+}
+
+// Load categories
+async function loadCategories() {
+    try {
+        categories = await api('/api/categories');
+        const select = document.getElementById('taskCategory');
+        select.innerHTML = `<option value="">-- ${t('all')} --</option>`;
+        categories.forEach(cat => {
+            const option = document.createElement('option');
+            option.value = cat.id;
+            option.textContent = currentLang === 'zh' ? cat.name : cat.name_en;
+            select.appendChild(option);
+        });
+    } catch (error) {
+        console.error('Failed to load categories:', error);
+    }
+}
+
+// Load tags
+async function loadTags() {
+    try {
+        tags = await api('/api/tags');
+        renderTagSelection();
+    } catch (error) {
+        console.error('Failed to load tags:', error);
+    }
+}
+
+// Render tag selection
+function renderTagSelection() {
+    const container = document.getElementById('taskTags');
+    container.innerHTML = '';
+    
+    tags.forEach(tag => {
+        const tagEl = document.createElement('button');
+        tagEl.type = 'button';
+        tagEl.className = `px-3 py-1 rounded-full text-sm font-medium transition-all ${
+            selectedTags.has(tag.id) 
+                ? 'ring-2 ring-offset-1' 
+                : 'hover:opacity-80'
+        }`;
+        tagEl.style.backgroundColor = tag.color + '20';
+        tagEl.style.color = tag.color;
+        if (selectedTags.has(tag.id)) {
+            tagEl.style.ringColor = tag.color;
+        }
+        tagEl.textContent = currentLang === 'zh' ? tag.name : tag.name_en;
+        tagEl.onclick = () => toggleTag(tag.id);
+        container.appendChild(tagEl);
+    });
+}
+
+// Toggle tag
+function toggleTag(tagId) {
+    if (selectedTags.has(tagId)) {
+        selectedTags.delete(tagId);
+    } else {
+        selectedTags.add(tagId);
+    }
+    renderTagSelection();
+}
+
+// Save task
+async function saveTask(e) {
+    e.preventDefault();
+    
+    const taskData = {
+        title: document.getElementById('taskTitle').value,
+        description: document.getElementById('taskDescription').value,
+        start_date: document.getElementById('taskStartDate').value,
+        end_date: document.getElementById('taskEndDate').value,
+        priority: document.getElementById('taskPriority').value,
+        status: document.getElementById('taskStatus').value,
+        category_id: document.getElementById('taskCategory').value || null,
+        tag_ids: Array.from(selectedTags)
+    };
+    
+    try {
+        if (editingTaskId) {
+            await api(`/api/tasks/${editingTaskId}`, {
+                method: 'PUT',
+                body: JSON.stringify(taskData)
+            });
+        } else {
+            await api('/api/tasks', {
+                method: 'POST',
+                body: JSON.stringify(taskData)
+            });
+        }
+        
+        showToast(t('success'));
+        closeTaskModal();
+        calendar.refetchEvents();
+    } catch (error) {
+        console.error('Failed to save task:', error);
+    }
+}
+
+// Delete task
+async function deleteTask() {
+    if (!editingTaskId || !confirm(t('confirmDelete'))) return;
+    
+    try {
+        await api(`/api/tasks/${editingTaskId}`, { method: 'DELETE' });
+        showToast(t('success'));
+        closeTaskModal();
+        calendar.refetchEvents();
+    } catch (error) {
+        console.error('Failed to delete task:', error);
+    }
+}
+
+// Close modal
+function closeTaskModal() {
+    document.getElementById('taskModal').classList.add('hidden');
+}
+
+// Open add task modal
+function openAddTaskModal() {
+    editingTaskId = null;
+    selectedTags.clear();
+    document.getElementById('taskForm').reset();
+    document.getElementById('taskModalTitle').textContent = t('addTask');
+    document.getElementById('deleteTaskBtn').classList.add('hidden');
+    
+    // Set default dates
+    const now = new Date();
+    const later = new Date(now.getTime() + 60 * 60 * 1000);
+    document.getElementById('taskStartDate').value = now.toISOString().slice(0, 16);
+    document.getElementById('taskEndDate').value = later.toISOString().slice(0, 16);
+    
+    renderTagSelection();
+    document.getElementById('taskModal').classList.remove('hidden');
+}
+
+// Event listeners
+document.getElementById('addTaskBtn').addEventListener('click', openAddTaskModal);
+document.getElementById('closeTaskModal').addEventListener('click', closeTaskModal);
+document.getElementById('cancelTaskBtn').addEventListener('click', closeTaskModal);
+document.getElementById('deleteTaskBtn').addEventListener('click', deleteTask);
+document.getElementById('taskForm').addEventListener('submit', saveTask);
+document.getElementById('taskModal').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeTaskModal();
+});
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    loadCategories();
+    loadTags();
+    initCalendar();
+});
+</script>
+{% endblock %}

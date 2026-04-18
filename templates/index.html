@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}TaskFlow - Task Manager{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Hero Section -->
+    <div class="text-center mb-12">
+        <h1 class="text-4xl md:text-5xl font-bold text-white mb-4">TaskFlow</h1>
+        <p class="text-xl text-white/80 mb-8">Manage your tasks efficiently and beautifully</p>
+        <div class="flex flex-wrap justify-center gap-4">
+            <a href="/tasks" class="btn-primary px-8 py-4 rounded-xl text-white font-medium text-lg flex items-center space-x-2">
+                <i class="fas fa-rocket"></i>
+                <span>Get Started</span>
+            </a>
+            <a href="/statistics" class="px-8 py-4 rounded-xl bg-white/20 text-white font-medium text-lg flex items-center space-x-2 hover:bg-white/30 transition-all">
+                <i class="fas fa-chart-pie"></i>
+                <span>View Statistics</span>
+            </a>
+        </div>
+    </div>
+    
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+        <div class="glass-effect rounded-2xl p-6 card-hover">
+            <div class="flex items-center space-x-4">
+                <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center">
+                    <i class="fas fa-list-check text-white text-2xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-500 text-sm">Total Tasks</p>
+                    <h3 id="totalTasks" class="text-2xl font-bold text-gray-800">--</h3>
+                </div>
+            </div>
+        </div>
+        
+        <div class="glass-effect rounded-2xl p-6 card-hover">
+            <div class="flex items-center space-x-4">
+                <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center">
+                    <i class="fas fa-check-circle text-white text-2xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-500 text-sm">Completed</p>
+                    <h3 id="completedTasks" class="text-2xl font-bold text-gray-800">--</h3>
+                </div>
+            </div>
+        </div>
+        
+        <div class="glass-effect rounded-2xl p-6 card-hover">
+            <div class="flex items-center space-x-4">
+                <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center">
+                    <i class="fas fa-percentage text-white text-2xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-500 text-sm">Completion Rate</p>
+                    <h3 id="completionRate" class="text-2xl font-bold text-gray-800">--%</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Features -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <a href="/tasks" class="glass-effect rounded-2xl p-6 card-hover text-center group">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <i class="fas fa-tasks text-white text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-800 mb-2">Task Management</h3>
+            <p class="text-gray-500 text-sm">Create, edit and organize your tasks with ease</p>
+        </a>
+        
+        <a href="/calendar" class="glass-effect rounded-2xl p-6 card-hover text-center group">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-pink-400 to-pink-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <i class="fas fa-calendar-alt text-white text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-800 mb-2">Calendar View</h3>
+            <p class="text-gray-500 text-sm">Visualize your schedule with interactive calendar</p>
+        </a>
+        
+        <a href="/categories" class="glass-effect rounded-2xl p-6 card-hover text-center group">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <i class="fas fa-tags text-white text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-800 mb-2">Categories</h3>
+            <p class="text-gray-500 text-sm">Organize tasks with custom categories and tags</p>
+        </a>
+        
+        <a href="/statistics" class="glass-effect rounded-2xl p-6 card-hover text-center group">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <i class="fas fa-chart-pie text-white text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-800 mb-2">Statistics</h3>
+            <p class="text-gray-500 text-sm">Track your productivity with detailed analytics</p>
+        </a>
+    </div>
+    
+    <!-- Recent Tasks -->
+    <div class="mt-12">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-white">Recent Tasks</h2>
+            <a href="/tasks" class="text-white/80 hover:text-white flex items-center space-x-1">
+                <span>View All</span>
+                <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+        <div id="recentTasks" class="space-y-4">
+            <!-- Recent tasks will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<script>
+// Load dashboard data
+async function loadDashboard() {
+    try {
+        // Load statistics
+        const stats = await api('/api/statistics');
+        document.getElementById('totalTasks').textContent = stats.overview.total;
+        document.getElementById('completedTasks').textContent = stats.overview.completed;
+        document.getElementById('completionRate').textContent = stats.overview.completion_rate + '%';
+        
+        // Load recent tasks
+        const tasks = await api('/api/tasks');
+        const recentTasks = tasks.slice(0, 5);
+        renderRecentTasks(recentTasks);
+    } catch (error) {
+        console.error('Failed to load dashboard:', error);
+    }
+}
+
+// Render recent tasks
+function renderRecentTasks(tasks) {
+    const container = document.getElementById('recentTasks');
+    
+    if (tasks.length === 0) {
+        container.innerHTML = `
+            <div class="glass-effect rounded-2xl p-8 text-center">
+                <p class="text-gray-500">No tasks yet. Create your first task!</p>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = tasks.map(task => `
+        <div class="glass-effect rounded-2xl p-4 card-hover">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-2 h-12 rounded-full" style="background-color: ${getPriorityColor(task.priority)}"></div>
+                    <div>
+                        <h4 class="font-semibold text-gray-800">${task.title}</h4>
+                        <p class="text-sm text-gray-500">${formatDate(task.start_date)}</p>
+                    </div>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-medium status-${task.status}">
+                    ${task.status}
+                </span>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Get priority color
+function getPriorityColor(priority) {
+    const colors = {
+        high: '#EF4444',
+        medium: '#F59E0B',
+        low: '#10B981'
+    };
+    return colors[priority] || '#3B82F6';
+}
+
+// Format date
+function formatDate(dateStr) {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString(currentLang === 'zh' ? 'zh-CN' : 'en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    loadDashboard();
+});
+</script>
+{% endblock %}
